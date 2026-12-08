@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F1B2A">
+  <title>Mantenimiento TI</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="iconos/icono-192.png">
+  <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;height:100%;background:#F4F6F8;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#0F1B2A;overflow:hidden}
+    #marco{position:fixed;inset:0;width:100%;height:100%;border:0;background:#F4F6F8}
+    #portada{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#F4F6F8;z-index:5;transition:opacity .3s}
+    #portada img{width:96px;height:96px}#portada b{font-size:20px}#portada small{color:#5B6B7D}
+    #portada.oculta{opacity:0;pointer-events:none}
+    .barra{width:140px;height:4px;border-radius:2px;background:#E3E8ED;overflow:hidden}.barra span{display:block;width:40%;height:4px;background:#0E7490;animation:c 1s infinite ease-in-out}
+    @keyframes c{0%{margin-left:-40%}100%{margin-left:100%}}
+    #lento{display:none;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:0 24px}
+    #lento a{color:#0E7490;font-weight:600}
+    #sinRed{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:30;background:#A3134F;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;display:none}
+    #aviso{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0F1B2A;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;display:none}
+    /* Cámara */
+    #camara{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}
+    #camara video{flex:1;width:100%;object-fit:cover;min-height:0}
+    #camara .marco-qr{position:absolute;left:50%;top:42%;width:64vmin;height:64vmin;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);display:none}
+    #camara .titulo{position:absolute;top:calc(16px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff;font-size:15px;font-weight:600;text-shadow:0 1px 4px #000}
+    #camara .controles{display:flex;align-items:center;justify-content:space-around;padding:18px 12px calc(18px + env(safe-area-inset-bottom));background:#000}
+    #camara button{background:none;border:0;color:#fff;font-size:15px;font-weight:600;min-width:72px;min-height:48px;cursor:pointer}
+    #disparo{width:72px;height:72px;border-radius:50%;border:4px solid #fff!important;background:rgba(255,255,255,.25)!important}
+    #vista-previa{position:absolute;inset:0;background:#000;display:none;flex-direction:column}
+    #vista-previa img{flex:1;object-fit:contain;min-height:0;width:100%}
+  </style>
+</head>
+<body>
+  <div id="portada">
+    <img src="iconos/icono-192.png" alt="">
+    <b>Mantenimiento TI</b>
+    <div class="barra"><span></span></div>
+    <div id="lento"><small>El sistema tarda en cargar.</small><a id="abrirNavegador" href="#" target="_blank" rel="noopener">Abrir en el navegador</a></div>
+  </div>
+  <div id="sinRed" role="alert">Sin conexión a internet. El sistema se recargará cuando vuelva la señal.</div>
+  <div id="aviso" role="status"></div>
+  <iframe id="marco" title="Mantenimiento TI" allow="camera; clipboard-write"></iframe>
+
+  <div id="camara" aria-modal="true" role="dialog" aria-label="Cámara">
+    <video id="video" playsinline muted autoplay></video>
+    <div class="marco-qr" id="marcoQR"></div>
+    <div class="titulo" id="camTitulo">Tome la foto</div>
+    <div class="controles">
+      <button id="camCancelar" type="button">Cancelar</button>
+      <button id="disparo" type="button" aria-label="Tomar foto"></button>
+      <button id="camCambiar" type="button">Cambiar cámara</button>
+    </div>
+    <div id="vista-previa">
+      <img id="previa" alt="Vista previa de la foto">
+      <div class="controles"><button id="repetir" type="button">Repetir</button><button id="usar" type="button">Usar foto</button></div>
+    </div>
+  </div>
+
+  <script>
+    // Única línea que cambia si se crea una implementación nueva del sistema:
+    var URL_SISTEMA = 'PEGAR_AQUI_EL_ENLACE_EXEC';
+
+    var marco = document.getElementById('marco');
+    var cargado = false, fuenteSistema = null;
+    marco.src = URL_SISTEMA;
+    document.getElementById('abrirNavegador').href = URL_SISTEMA;
+    setTimeout(function() { if (!cargado) document.getElementById('lento').style.display = 'flex'; }, 15000);
+
+    function aviso(t) { var a = document.getElementById('aviso'); a.textContent = t; a.style.display = 'block'; clearTimeout(aviso._t); aviso._t = setTimeout(function() { a.style.display = 'none'; }, 2500); }
+    function responder(msg) { if (fuenteSistema) fuenteSistema.postMessage(msg, '*'); }
+
+    // Mensajes del sistema (vienen del marco de Apps Script).
+    window.addEventListener('message', function(e) {
+      var d = e.data || {};
+      if (typeof d !== 'object' || !/^mt-/.test(d.tipo || '')) return;
+      if (!/(^|\.)google(usercontent)?\.com$/.test(new URL(e.origin).hostname)) return;
+      fuenteSistema = e.source;
+      if (d.tipo === 'mt-listo') { cargado = true; document.getElementById('portada').classList.add('oculta'); responder({ tipo: 'mt-app' }); }
+      else if (d.tipo === 'mt-camara') abrirCamara('foto', d.id);
+      else if (d.tipo === 'mt-escanear') abrirCamara('qr', d.id);
+      else if (d.tipo === 'mt-atras-respuesta') { if (!d.manejado) salirConDobleToque(); }
+    });
+
+    // Botón «atrás» de Android: primero cierra ventanas o vuelve en el sistema.
+    history.pushState({ guarda: 1 }, '');
+    var ultimoAtras = 0;
+    window.addEventListener('popstate', function() {
+      history.pushState({ guarda: 1 }, '');
+      if (document.getElementById('camara').style.display === 'flex') return cerrarCamara(null);
+      if (fuenteSistema) responder({ tipo: 'mt-atras' }); else salirConDobleToque();
+    });
+    function salirConDobleToque() {
+      var ahora = Date.now();
+      if (ahora - ultimoAtras < 2000) { history.go(-2); return; }
+      ultimoAtras = ahora; aviso('Toque «atrás» otra vez para salir');
+    }
+
+    // Sin conexión.
+    function estadoRed() { document.getElementById('sinRed').style.display = navigator.onLine ? 'none' : 'block'; }
+    window.addEventListener('offline', estadoRed);
+    window.addEventListener('online', function() { estadoRed(); if (!cargado) marco.src = URL_SISTEMA; });
+    estadoRed();
+
+    /* ---------- Cámara para fotos y lectura de QR ---------- */
+    var flujo = null, modo = 'foto', idPedido = '', frontal = false, buscando = false, detector = null, fotoTomada = '';
+    var video = document.getElementById('video');
+
+    function abrirCamara(m, id) {
+      modo = m; idPedido = id; fotoTomada = '';
+      document.getElementById('camTitulo').textContent = m === 'qr' ? 'Apunte a la etiqueta QR del equipo' : 'Tome la foto';
+      document.getElementById('marcoQR').style.display = m === 'qr' ? 'block' : 'none';
+      document.getElementById('disparo').style.display = m === 'qr' ? 'none' : 'block';
+      document.getElementById('vista-previa').style.display = 'none';
+      document.getElementById('camara').style.display = 'flex';
+      iniciarFlujo();
+    }
+    function iniciarFlujo() {
+      detenerFlujo();
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: frontal ? 'user' : 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+        .then(function(s) { flujo = s; video.srcObject = s; return video.play(); })
+        .then(function() { if (modo === 'qr') buscarQR(); })
+        .catch(function() { aviso('No se pudo abrir la cámara. Revise el permiso en los ajustes del teléfono.'); cerrarCamara(null); });
+    }
+    function detenerFlujo() { buscando = false; if (flujo) flujo.getTracks().forEach(function(t) { t.stop(); }); flujo = null; }
+    function cerrarCamara(resultado) {
+      detenerFlujo();
+      document.getElementById('camara').style.display = 'none';
+      if (modo === 'qr') responder({ tipo: 'mt-qr', id: idPedido, texto: resultado });
+      else responder({ tipo: 'mt-foto', id: idPedido, dataUri: resultado });
+    }
+    function cuadro(max) {
+      var w = video.videoWidth, h = video.videoHeight, k = Math.min(1, max / Math.max(w, h));
+      var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height); return c;
+    }
+    document.getElementById('disparo').onclick = function() {
+      if (!video.videoWidth) return;
+      fotoTomada = cuadro(1600).toDataURL('image/jpeg', 0.85);
+      document.getElementById('previa').src = fotoTomada;
+      document.getElementById('vista-previa').style.display = 'flex';
+    };
+    document.getElementById('repetir').onclick = function() { document.getElementById('vista-previa').style.display = 'none'; };
+    document.getElementById('usar').onclick = function() { cerrarCamara(fotoTomada); };
+    document.getElementById('camCancelar').onclick = function() { cerrarCamara(null); };
+    document.getElementById('camCambiar').onclick = function() { frontal = !frontal; iniciarFlujo(); };
+
+    function buscarQR() {
+      buscando = true;
+      if (!detector && 'BarcodeDetector' in window) { try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; } }
+      var paso = function() {
+        if (!buscando) return;
+        if (!video.videoWidth) return setTimeout(paso, 200);
+        if (detector) {
+          detector.detect(video).then(function(c) { if (c[0]) return cerrarCamara(c[0].rawValue); setTimeout(paso, 250); }).catch(function() { setTimeout(paso, 400); });
+        } else if (window.jsQR) {
+          var c = cuadro(800), x = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+          var r = window.jsQR(x.data, c.width, c.height); if (r) return cerrarCamara(r.data); setTimeout(paso, 300);
+        } else {
+          var s = document.createElement('script'); s.src = 'js/jsQR.min.js'; s.onload = paso; document.head.appendChild(s);
+        }
+      };
+      paso();
+    }
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(function() {});
+  </script>
+</body>
+</html>

@@ -66,7 +66,10 @@
     var cargado = false, fuenteSistema = null;
     marco.src = URL_SISTEMA;
     document.getElementById('abrirNavegador').href = URL_SISTEMA;
-    setTimeout(function() { if (!cargado) document.getElementById('lento').style.display = 'flex'; }, 15000);
+    // Si el sistema no avisa que está listo, igual se muestra lo que haya cargado (nunca se queda la portada para siempre).
+    marco.addEventListener('load', function() { setTimeout(function() { if (!cargado) document.getElementById('portada').classList.add('oculta'); }, 6000); });
+    setTimeout(function() { if (!cargado) document.getElementById('lento').style.display = 'flex'; }, 12000);
+    setTimeout(function() { if (!cargado) document.getElementById('portada').classList.add('oculta'); }, 25000);
 
     function aviso(t) { var a = document.getElementById('aviso'); a.textContent = t; a.style.display = 'block'; clearTimeout(aviso._t); aviso._t = setTimeout(function() { a.style.display = 'none'; }, 2500); }
     function responder(msg) { if (fuenteSistema) fuenteSistema.postMessage(msg, '*'); }

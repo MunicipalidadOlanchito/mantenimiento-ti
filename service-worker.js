@@ -1,6 +1,6 @@
 // Guarda solo la portada (página, íconos y lector de QR). Los datos siempre vienen del sistema.
 // Al cambiar algo de la portada, suba VERSION.
-var VERSION = 'mt-1.0.1';
+var VERSION = 'mt-1.0.2';
 var ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/apple-touch-icon.png', 'js/jsQR.min.js'];
 
 self.addEventListener('install', function(e) {

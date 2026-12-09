@@ -41,7 +41,8 @@
   </div>
   <div id="sinRed" role="alert">Sin conexión a internet. El sistema se recargará cuando vuelva la señal.</div>
   <div id="aviso" role="status"></div>
-  <iframe id="marco" title="Mantenimiento TI" allow="camera; clipboard-write"></iframe>
+  <!-- credentialless: abre el sistema sin la cuenta de Google del teléfono (como en incógnito). Evita el error «No se pudo abrir el archivo» cuando Chrome tiene cuentas iniciadas. -->
+  <iframe id="marco" title="Mantenimiento TI" credentialless allow="camera; clipboard-write"></iframe>
 
   <div id="camara" aria-modal="true" role="dialog" aria-label="Cámara">
     <video id="video" playsinline muted autoplay></video>
